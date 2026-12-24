@@ -267,8 +267,11 @@ GI return nothing / the wrong columns. See the tag legend in [SKILL.md](./SKILL.
   | date-only | `2026-10-13T00:00:00Z` | not checked | `2026-10-13` (`Edm.Date`) |
   | calculated / aggregate date-time | ends in `Z` | not checked | unchanged, ends in `Z` |
 
-- **The method decides, not the account:** one account read the same rows both ways. Moving an integration
-  from Basic to a token therefore shifts every stored time by the UTC offset, with no error.
+- **The method decides, not the account:** one account read the same rows both ways. On 25R2, moving an
+  integration from Basic to a token therefore shifts every stored time by the UTC offset, with no error.
+- **Basic on 26R2 also gives real instants.** An app that reads stored date-times with Basic and parses them
+  as is showed the right local day and hour, before and after a clock change. The raw text was not seen, so
+  parse the value (it may end in `Z` or carry an offset) instead of slicing it.
 - **Trap:** the wrong reading looks plausible. Parsing a token's false `Z` as UTC shows times hours early.
   Reading true UTC with `getHours()` on a UTC runtime (a Cloudflare Worker, many containers) shows them
   hours late. Compare one known record with the screen, using the sign-in method your code uses.
@@ -280,8 +283,9 @@ GI return nothing / the wrong columns. See the tag legend in [SKILL.md](./SKILL.
   `T00:00:00Z`, but one looked like local time, so check each against the screen.
 - **Values you stored before the upgrade** don't match what 26R2 returns. Normalize to UTC on the way in,
   or every record looks changed on the first sync.
-- *Verified live, same records: 25R2 (token and Basic) and 26R2 (token), 2026-12. One site; tokens from the
-  password grant. Not tested: Basic on 26R2, and whether a user's own time-zone setting changes the zone.
+- *Verified live, same records: 25R2 (token and Basic) and 26R2 (token; Basic through an app, stored
+  date-times only), 2026-12. One site; tokens from the password grant. Not tested: whether a user's own
+  time-zone setting changes the zone.
   Replaces this kit's 2026-07 entry, which called every GI datetime true UTC; that holds for Basic only.*
 
 ### Filter GI dates with true-UTC `Z` literals, whatever the feed prints `[UNIVERSAL]`
