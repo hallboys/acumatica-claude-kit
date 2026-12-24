@@ -161,24 +161,26 @@ GI return nothing / the wrong columns. See the tag legend in [SKILL.md](./SKILL.
   (`?$count=true&$top=1`) — indirect evidence it may work on 25R2 too. Not a stated live verification;
   check before relying on it.
 
-### GI **column names can differ by reading account** — check them as the account your code uses `[CLAUDE]` / `[UNIVERSAL]`
-- With a **blank Caption**, the same GI can deliver **different property names to different accounts
-  on the same instance**. Seen on a cost-code GI with three blank captions: one service account
-  receives `CostCodeID` / `CostCodeCD` / `Description`, another account receives
-  `PMCostCode_costCodeID` / `CostCode` / `Description`, and Acumatica itself refuses
-  `$select=CostCodeID` for the second (*Could not find a property named 'CostCodeID'*). A change-order
-  GI showed the same split on a revenue column before it had a Caption. Cause not established (locale
-  and positional naming are candidates).
-- An MCP or any other tool reads through its own account, so the names it shows can differ from the
-  ones your integration receives. **Do:** confirm a column name by reading the feed **as the account
-  the code runs as**, and caption every column an integration reads (see *An upgrade can rename a
-  blank-caption GI column* below).
+### GI **column names may differ by reading account** — check them as the account your code uses `[CLAUDE]` / `[UNIVERSAL]`
+- With a **blank Caption**, two readers of one GI on one instance have been seen getting **different
+  property names**. On a cost-code GI with three blank captions, one service account received
+  `CostCodeID` / `CostCodeCD` / `Description` and a different account later received
+  `PMCostCode_costCodeID` / `CostCode` / `Description`; Acumatica refused `$select=CostCodeID` for the
+  second (*Could not find a property named 'CostCodeID'*). A change-order GI showed a similar split on a
+  revenue column before it had a Caption.
+- **Not established as a per-account effect.** The cost-code reads were about six months apart, so a
+  change over time fits them as well. Two accounts read the same day agreed, and the change-order split
+  is explained by a display-name change that a Caption later pinned. Locale and positional naming are
+  other candidates. Treat the account as one possible cause, not a known rule.
+- **Do** either way: confirm a column name by reading the feed **as the account the code runs as**, and
+  caption every column an integration reads (see *An upgrade can rename a blank-caption GI column*
+  below). An MCP or other tool reads through its own account, so its names are a hint, not proof.
 - **Tool labels (2026-08-31):** the feed's property name is derived from the field's **display name**
   (see the naming-rule entry below), while a tool's label may come from the GI design's **Caption**
   column, which is only an *override* and is NULL for most columns — so tooling that pairs design rows
   to properties has to do it **positionally**, and a mis-paired row shows a plausible-but-wrong name.
   A mismatch can therefore be a mis-paired label **or** a real difference in the feed.
-- *Verified live: 25R2, 2026-12.*
+- *Seen live: 25R2, 2026-06 and 2026-12; same-day check 2026-12.*
 
 ### A `$select` projection can be **SLOWER** than no projection on a delegate-heavy detail view `[UNIVERSAL]`
 - The reflex "project only the columns you need, it'll be cheaper" can **invert** on entities whose detail
