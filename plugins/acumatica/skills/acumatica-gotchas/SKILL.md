@@ -56,7 +56,7 @@ shifts across releases, so an unverified claim is a hypothesis, not a fact.
 - **[giql-odata.md](./giql-odata.md)** — CannotOptimizeException, why some reads must ride a GI,
   $select+$expand drops, parameterized GIs (base name ignores parameters; `_WithParameters` binds
   them; misspelled names silently ignored; Is Required ⇔ `Nullable="false"`; defaults; date-time
-  aliases; 25R2 vs 26R2 date types), `$count` on 26R2, v4-vs-v3 dialects, row-level security filtering
+  aliases; 25R2 vs 26R2 date types), GI datetimes whose `Z` is not UTC (sign-in method, 26R2 offsets), `$count` on 26R2, v4-vs-v3 dialects, row-level security filtering
   silently, DAC-based OData, filter cost and right-padding, `/` in GI names, GIQL vs contract field names,
   calculated-column filters returning an
   empty-body 200, display-name-derived property naming vs undocumented column order, MCP column
