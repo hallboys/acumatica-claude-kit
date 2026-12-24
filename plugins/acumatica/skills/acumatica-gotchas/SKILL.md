@@ -59,8 +59,8 @@ shifts across releases, so an unverified claim is a hypothesis, not a fact.
   aliases; 25R2 vs 26R2 date types), GI datetimes whose `Z` is not UTC (sign-in method, 26R2 offsets), `$count` on 26R2, v4-vs-v3 dialects, row-level security filtering
   silently, DAC-based OData, filter cost and right-padding, `/` in GI names, GIQL vs contract field names,
   calculated-column filters returning an
-  empty-body 200, display-name-derived property naming vs undocumented column order, MCP column
-  renames, @odata.nextLink paging, empty-result cache poisoning.
+  empty-body 200, display-name-derived property naming vs undocumented column order, column names that
+  may differ by reading account, pinning blank-caption columns before an upgrade, @odata.nextLink paging, empty-result cache poisoning.
 - **[builtin-mcp.md](./builtin-mcp.md)** — Acumatica's own 2026 R2 MCP server (setup, GI-only
   tools, opaque errors, unenforced parameters, row differences vs OData) and the license-gated
   26R1+ "Description for AI" fields.
