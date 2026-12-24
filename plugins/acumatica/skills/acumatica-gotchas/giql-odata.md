@@ -258,22 +258,47 @@ GI return nothing / the wrong columns. See the tag legend in [SKILL.md](./SKILL.
 - Filter/`WHERE` on the stored **code** value (e.g. an order type `'RO'`), not the UI **label**
   (`'Normal'`). A label-based filter matches nothing.
 
-### OData GI datetimes are **true UTC** (`…Z`) — the raw feed does NOT localize `[UNIVERSAL]` (display TZ `[TENANT]`)
-- A datetime column over the **raw OData GI feed** comes back as a **true UTC instant** stamped `Z`
-  (e.g. an 8 AM Eastern appointment reads `…T12:00:00Z`). The Acumatica **screen and the GI's
-  *interactive* UI localize** it to the instance display timezone, so *they* show the right wall time —
-  but your code receives raw UTC and must convert itself.
-- **Trap:** pulling the hour/date without converting — e.g. `getHours()` on a runtime whose local zone
-  is already UTC (a Cloudflare Worker, many containers) — renders **every** row off by the UTC offset.
-  It looks correct in the GI UI and stays hidden until a value is compared against the screen.
-- **Do:** treat GI datetimes as UTC; convert to the instance display timezone for display and back to
-  UTC on write, as **exact inverses** so a round-tripped write lands on the slot it started from. The
-  display zone is a single instance-wide value (`[TENANT]`; confirm it's not per-branch/per-record).
-- *Verified live: 25R2, 2026-07.*
-- **Range filters too.** A `$filter` window of local dates must be converted to UTC instants. Stamping bare
-  local dates with `Z` (`le <to>T23:59:59Z`) silently drops every row in the last <UTC-offset> hours of the
-  final day. Keep display, write-back and query-bound conversion in **one** shared helper.
-  *Verified live: 25R2, 2026-07.*
+### A GI datetime's trailing `Z` is not always true UTC: sign-in method and release decide `[UNIVERSAL]` (local zone `[TENANT]`)
+- The same 8 AM local (UTC-4) value in the raw OData GI feed:
+
+  | Column | 25R2, OAuth token | 25R2, Basic | 26R2, OAuth token |
+  |---|---|---|---|
+  | stored date-time | `…T08:00:00Z`: local clock time, **false `Z`** | `…T12:00:00Z`: true UTC | `…T08:00:00-04:00`: real offset |
+  | date-only | `2026-10-13T00:00:00Z` | not checked | `2026-10-13` (`Edm.Date`) |
+  | calculated / aggregate date-time | ends in `Z` | not checked | unchanged, ends in `Z` |
+
+- **The method decides, not the account:** one account read the same rows both ways. Moving an integration
+  from Basic to a token therefore shifts every stored time by the UTC offset, with no error.
+- **Trap:** the wrong reading looks plausible. Parsing a token's false `Z` as UTC shows times hours early.
+  Reading true UTC with `getHours()` on a UTC runtime (a Cloudflare Worker, many containers) shows them
+  hours late. Compare one known record with the screen, using the sign-in method your code uses.
+- **Do (token, works on both releases):** a value with an offset is a real instant, so parse it. A stored
+  value ending in `Z` is local clock time, so convert it from the site's IANA zone. Never add a fixed
+  number of hours: that breaks at daylight saving and again at the upgrade. For a date-only column, take
+  the first 10 characters.
+- **Don't apply that rule to calculated columns.** The ones checked were true UTC or plain dates at
+  `T00:00:00Z`, but one looked like local time, so check each against the screen.
+- **Values you stored before the upgrade** don't match what 26R2 returns. Normalize to UTC on the way in,
+  or every record looks changed on the first sync.
+- *Verified live, same records: 25R2 (token and Basic) and 26R2 (token), 2026-12. One site; tokens from the
+  password grant. Not tested: Basic on 26R2, and whether a user's own time-zone setting changes the zone.
+  Replaces this kit's 2026-07 entry, which called every GI datetime true UTC; that holds for Basic only.*
+
+### Filter GI dates with true-UTC `Z` literals, whatever the feed prints `[UNIVERSAL]`
+
+  | `$filter` literal | 25R2 | 26R2 |
+  |---|---|---|
+  | date-time column, `…Z` | true UTC | true UTC |
+  | date-time column, `…-04:00` | offset honored | **offset ignored**, digits read as UTC |
+  | date-only column, `…T00:00:00Z` | date part used | date part used |
+  | date-only column, bare `2026-10-13` | **no rows, or the connection drops** | works |
+
+- **Do:** convert a window of local dates to UTC instants and send them with `Z`. Stamping bare local dates
+  with `Z` (`le <to>T23:59:59Z`) drops every row in the last <UTC-offset> hours of the final day. Never put
+  a printed value back into a filter without converting it. Keep display, write-back and query-bound
+  conversion in **one** shared helper.
+- Bare dates are for 26R2 only here. GI **parameters** differ: 25R2 accepts a bare date (see above).
+- *Verified live with a token: 25R2 and 26R2, 2026-12. The dropped last hours: 25R2, 2026-07.*
 
 ### `substringof` / contains filters can silently match nothing `[UNIVERSAL]`
 - Text-contains filters over GI feeds are finicky (field must be a queryable string column). If a
@@ -298,10 +323,9 @@ GI return nothing / the wrong columns. See the tag legend in [SKILL.md](./SKILL.
   but **verify writes by reading them back through the same contract API you wrote with**, not the MCP.
 - The MCP connection is also **per-session** — it can be dead in one client session while another works
   (separate sockets); a "not connected" / "token refresh failed" usually needs a session restart.
-- The MCP also **localizes datetimes** while the raw feed delivers **true UTC** (see the datetime entry
-  above) — a time that reads as local wall-clock in the MCP is UTC in the feed your code consumes.
-  Confirm datetime *representation/offset* from the raw feed, not the MCP, or you'll bake in a wrong
-  timezone assumption (this masked a bug where every row rendered off by the UTC offset).
+- **Datetimes in the MCP may not match your feed:** what a GI prints depends on the sign-in method (see the
+  datetime entry above), and the MCP's may differ from your code's. Confirm the representation and offset
+  from the raw feed with your own sign-in, or you'll bake in a wrong timezone assumption.
 
 ### Column set of a GI is `[TENANT]` — confirm per instance
 - A GI's exact **name and column set** are instance configuration. Never hardcode GI names in code —
